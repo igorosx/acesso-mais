@@ -5,6 +5,8 @@ import '../data/avaliacoes_repository.dart';
 import '../data/lugares_service.dart';
 import '../models/avaliacao.dart';
 import '../models/local.dart';
+import '../models/perfil.dart';
+import '../widgets/seletor_perfil.dart';
 import 'avaliar_screen.dart';
 
 class DetalheScreen extends StatefulWidget {
@@ -40,9 +42,6 @@ class _DetalheScreenState extends State<DetalheScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final temDesconhecido =
-        local.recursos.any((r) => r.status == Status.desconhecido);
-
     return Scaffold(
       appBar: AppBar(title: Text(local.nome)),
       body: SafeArea(
@@ -52,19 +51,11 @@ class _DetalheScreenState extends State<DetalheScreen> {
             Text('${local.categoria} · ${local.bairro}',
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 16),
-            Text('Acessibilidade',
-                style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            ...local.recursos.map(_linhaRecurso),
+            ValueListenableBuilder<Set<Perfil>>(
+              valueListenable: PerfilService.selecionados,
+              builder: (context, perfis, _) => _checklist(context, perfis),
+            ),
             const SizedBox(height: 24),
-            if (temDesconhecido)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'Alguns itens ainda não foram confirmados. '
-                  'Você pode perguntar direto ao estabelecimento.',
-                ),
-              ),
             FilledButton.icon(
               onPressed: () => _abrirMensagem(context),
               icon: const Icon(Icons.chat_outlined),
@@ -100,6 +91,53 @@ class _DetalheScreenState extends State<DetalheScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _checklist(BuildContext context, Set<Perfil> perfis) {
+    final relevantes = local.relevantes(perfis);
+    final outros = local.outros(perfis);
+    final temPendente =
+        relevantes.any((r) => r.status == Status.desconhecido);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                perfis.isEmpty ? 'Acessibilidade' : 'Para o seu perfil',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            TextButton(
+              onPressed: () => mostrarSeletorPerfil(context),
+              child: Text(perfis.isEmpty ? 'Escolher perfil' : 'Alterar perfil'),
+            ),
+          ],
+        ),
+        if (perfis.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(perfis.map((p) => p.nome).join(', ')),
+          ),
+        ...relevantes.map(_linhaRecurso),
+        if (temPendente)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: Text(
+              'Alguns itens ainda não foram confirmados. '
+              'Você pode perguntar direto ao estabelecimento.',
+            ),
+          ),
+        if (outros.isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            title: Text('Outros itens de acessibilidade (${outros.length})'),
+            children: outros.map(_linhaRecurso).toList(),
+          ),
+      ],
     );
   }
 
@@ -166,6 +204,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
       label: '${r.nome}: $texto',
       excludeSemantics: true,
       child: ListTile(
+        contentPadding: EdgeInsets.zero,
         leading: Icon(icone, color: cor),
         title: Text(r.nome),
         trailing: Text(texto,
@@ -177,6 +216,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
   void _abrirMensagem(BuildContext context) {
     // O telefone só é pedido ao Google agora, quando a pessoa toca no botão.
     final futuro = _lugares.buscarContato(local.id);
+    final mensagem = local.mensagemPronta;
 
     showModalBottomSheet(
       context: context,
@@ -194,11 +234,12 @@ class _DetalheScreenState extends State<DetalheScreen> {
                 Text('Mensagem pronta',
                     style: Theme.of(sheetContext).textTheme.titleLarge),
                 const SizedBox(height: 12),
-                SelectableText(local.mensagemPronta),
+                SelectableText(mensagem),
                 const SizedBox(height: 16),
                 FutureBuilder<ContatoLugar>(
                   future: futuro,
-                  builder: (_, snap) => _acoesContato(sheetContext, snap),
+                  builder: (_, snap) =>
+                      _acoesContato(sheetContext, snap, mensagem),
                 ),
               ],
             ),
@@ -228,8 +269,8 @@ class _DetalheScreenState extends State<DetalheScreen> {
     return 'Telefone: ${c.telefone ?? ''}';
   }
 
-  Widget _acoesContato(
-      BuildContext sheetContext, AsyncSnapshot<ContatoLugar> snap) {
+  Widget _acoesContato(BuildContext sheetContext,
+      AsyncSnapshot<ContatoLugar> snap, String mensagem) {
     final carregando = snap.connectionState != ConnectionState.done;
     final c = snap.data;
 
@@ -244,7 +285,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
               sheetContext,
               Uri.parse(
                 'https://wa.me/$digitos'
-                '?text=${Uri.encodeComponent(local.mensagemPronta)}',
+                '?text=${Uri.encodeComponent(mensagem)}',
               ),
             ),
             icon: const Icon(Icons.send),
@@ -267,7 +308,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
     botoes.add(
       OutlinedButton.icon(
         onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: local.mensagemPronta));
+          await Clipboard.setData(ClipboardData(text: mensagem));
           if (sheetContext.mounted) {
             ScaffoldMessenger.of(sheetContext).showSnackBar(
               const SnackBar(content: Text('Mensagem copiada.')),

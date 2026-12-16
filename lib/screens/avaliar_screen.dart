@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/avaliacoes_repository.dart';
 import '../models/avaliacao.dart';
 import '../models/local.dart';
-
+import '../models/perfil.dart';
 class AvaliarScreen extends StatefulWidget {
   final Local local;
   const AvaliarScreen({super.key, required this.local});
@@ -90,7 +90,9 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
             const Text('Responda só o que você sabe. '
                 'Itens em "Não sei" são ignorados.'),
             const SizedBox(height: 16),
-            ...widget.local.recursos.map((r) => Padding(
+                        ...widget.local.recursos
+                .where((r) => r.serveA(PerfilService.selecionados.value))
+                .map((r) => Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

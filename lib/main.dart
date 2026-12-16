@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'screens/home_screen.dart';
-
+import 'models/perfil.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -9,7 +9,7 @@ Future<void> main() async {
     url: 'https://kdwubsxxhlsmwbzoprxc.supabase.co',
     anonKey: 'sb_publishable_Qx5XsNyMkKUwykehAog8SQ_2bJexzM8',
   );
-
+  await PerfilService.carregar();
   runApp(const AcessoMaisApp());
 }
 

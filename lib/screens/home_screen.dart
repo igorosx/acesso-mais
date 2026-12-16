@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../data/lugares_service.dart';
 import '../models/local.dart';
+import '../models/perfil.dart';
+import '../widgets/seletor_perfil.dart';
 import 'detalhe_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -47,7 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _resultados = lista;
         _carregando = false;
       });
-          } on LimiteAtingidoException {
+    } on LimiteAtingidoException {
       if (!mounted) return;
       setState(() {
         _erro = 'As buscas de novos lugares atingiram o limite de hoje. '
@@ -65,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _corpo(List<Local> visiveis) {
+  Widget _corpo(List<Local> visiveis, Set<Perfil> perfis) {
     if (_carregando) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -95,77 +97,120 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: visiveis.length,
-      itemBuilder: (_, i) => _LocalCard(local: visiveis[i]),
+      itemBuilder: (_, i) => _LocalCard(local: visiveis[i], perfis: perfis),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final visiveis = _resultados
-        .where((l) => _categoria == 'Todos' || l.categoria == _categoria)
-        .toList();
+    return ValueListenableBuilder<Set<Perfil>>(
+      valueListenable: PerfilService.selecionados,
+      builder: (context, perfis, _) {
+        final visiveis = _resultados
+            .where((l) => _categoria == 'Todos' || l.categoria == _categoria)
+            .toList();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Acesso+')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: TextField(
-              controller: _controller,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _buscar(),
-              decoration: InputDecoration(
-                hintText: 'Ex.: parque, restaurante na Savassi',
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: 'Buscar',
-                  onPressed: _buscar,
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Acesso+'),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.accessibility_new),
+                tooltip: 'Meu perfil',
+                onPressed: () => mostrarSeletorPerfil(context),
+              ),
+            ],
+          ),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: TextField(
+                  controller: _controller,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _buscar(),
+                  decoration: InputDecoration(
+                    hintText: 'Ex.: parque, restaurante na Savassi',
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.search),
+                      tooltip: 'Buscar',
+                      onPressed: _buscar,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  children: [
+                    const Icon(Icons.accessibility_new, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        perfis.isEmpty
+                            ? 'Nenhum perfil escolhido'
+                            : 'Perfil: ${perfis.map((p) => p.nome).join(', ')}',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => mostrarSeletorPerfil(context),
+                      child: Text(perfis.isEmpty ? 'Escolher' : 'Alterar'),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: _categorias
+                      .map((c) => Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(c),
+                              selected: _categoria == c,
+                              onSelected: (_) =>
+                                  setState(() => _categoria = c),
+                            ),
+                          ))
+                      .toList(),
+                ),
+              ),
+              Expanded(
+                child: SafeArea(
+                  top: false,
+                  child: _corpo(visiveis, perfis),
+                ),
+              ),
+            ],
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: _categorias
-                  .map((c) => Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ChoiceChip(
-                          label: Text(c),
-                          selected: _categoria == c,
-                          onSelected: (_) => setState(() => _categoria = c),
-                        ),
-                      ))
-                  .toList(),
-            ),
-          ),
-          Expanded(
-            child: SafeArea(
-              top: false,
-              child: _corpo(visiveis),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
 class _LocalCard extends StatelessWidget {
   final Local local;
-  const _LocalCard({required this.local});
+  final Set<Perfil> perfis;
+  const _LocalCard({required this.local, required this.perfis});
 
   @override
   Widget build(BuildContext context) {
-    final temInfo = local.temInfo;
-    final resumo = temInfo
-        ? '${local.confirmados} confirmado(s) · '
-            '${local.semInformacao} sem informação'
-        : 'Sem informação de acessibilidade';
+    final temInfo = local.temInfoPara(perfis);
+    final total = local.relevantes(perfis).length;
+    final confirmados = local.confirmadosPara(perfis);
+    final semInfo = local.semInfoPara(perfis);
+
+    final resumo = !temInfo
+        ? (perfis.isEmpty
+            ? 'Sem informação de acessibilidade'
+            : 'Sem informação para o seu perfil')
+        : '$confirmados de $total itens confirmados'
+            '${perfis.isEmpty ? '' : ' para o seu perfil'}'
+            ' · $semInfo sem informação';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),

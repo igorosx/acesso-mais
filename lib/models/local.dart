@@ -1,9 +1,17 @@
+import 'perfil.dart';
+
 enum Status { sim, nao, desconhecido }
 
 class Recurso {
   final String nome;
   final Status status;
-  const Recurso(this.nome, this.status);
+  final Set<Perfil> perfis;
+
+  const Recurso(this.nome, this.status, {this.perfis = const {}});
+
+  /// Sem perfil escolhido, todos os itens valem.
+  bool serveA(Set<Perfil> escolhidos) =>
+      escolhidos.isEmpty || perfis.any(escolhidos.contains);
 }
 
 class Local {
@@ -11,7 +19,7 @@ class Local {
   final String nome;
   final String categoria;
   final String bairro; // por enquanto guarda o endereço completo
-  final String telefone; // formato internacional, só números
+  final String telefone;
   final List<Recurso> recursos;
 
   const Local({
@@ -41,19 +49,52 @@ class Local {
       bairro: (j['endereco'] as String?) ?? '',
       telefone: '',
       recursos: [
+        // Mobilidade (dados do Google, quando existem)
         Recurso('Entrada sem degraus ou com rampa',
-            status('wheelchairAccessibleEntrance')),
+            status('wheelchairAccessibleEntrance'),
+            perfis: {Perfil.mobilidade}),
         Recurso('Vaga de estacionamento reservada',
-            status('wheelchairAccessibleParking')),
-        Recurso('Banheiro adaptado', status('wheelchairAccessibleRestroom')),
+            status('wheelchairAccessibleParking'),
+            perfis: {Perfil.mobilidade}),
+        Recurso('Banheiro adaptado', status('wheelchairAccessibleRestroom'),
+            perfis: {Perfil.mobilidade}),
         Recurso('Assentos acessíveis para cadeira de rodas',
-            status('wheelchairAccessibleSeating')),
-        const Recurso('Piso tátil', Status.desconhecido),
-        const Recurso('Atendimento em Libras', Status.desconhecido),
+            status('wheelchairAccessibleSeating'),
+            perfis: {Perfil.mobilidade}),
+        // Visual
+        const Recurso('Piso tátil', Status.desconhecido,
+            perfis: {Perfil.visual}),
         const Recurso(
-            'Cardápio ou informações em formato acessível', Status.desconhecido),
-        const Recurso('Ambiente com pouco ruído', Status.desconhecido),
-        const Recurso('Aceita cão-guia', Status.desconhecido),
+            'Cardápio ou informações em formato acessível', Status.desconhecido,
+            perfis: {Perfil.visual}),
+        const Recurso('Aceita cão-guia', Status.desconhecido,
+            perfis: {Perfil.visual}),
+        // Auditiva
+        const Recurso('Atendimento em Libras', Status.desconhecido,
+            perfis: {Perfil.auditiva}),
+        const Recurso(
+            'Atendimento por escrito ou informações visuais, não só por voz',
+            Status.desconhecido,
+            perfis: {Perfil.auditiva}),
+        // Vários perfis
+        const Recurso('Equipe preparada para atender pessoas com deficiência',
+            Status.desconhecido,
+            perfis: {
+              Perfil.visual,
+              Perfil.auditiva,
+              Perfil.intelectual,
+              Perfil.autismo,
+            }),
+        // Intelectual
+        const Recurso('Sinalização clara e linguagem simples',
+            Status.desconhecido,
+            perfis: {Perfil.intelectual}),
+        // Autismo e sensorial
+        const Recurso('Ambiente com pouco ruído', Status.desconhecido,
+            perfis: {Perfil.autismo}),
+        const Recurso('Espaço calmo ou horário mais tranquilo',
+            Status.desconhecido,
+            perfis: {Perfil.autismo}),
       ],
     );
   }
@@ -81,18 +122,28 @@ class Local {
     return 'Outro';
   }
 
-  int get confirmados => recursos.where((r) => r.status == Status.sim).length;
+  // Itens que interessam ao perfil escolhido, e os demais.
+  List<Recurso> relevantes(Set<Perfil> p) =>
+      recursos.where((r) => r.serveA(p)).toList();
 
-  int get semInformacao =>
-      recursos.where((r) => r.status == Status.desconhecido).length;
+  List<Recurso> outros(Set<Perfil> p) =>
+      recursos.where((r) => !r.serveA(p)).toList();
 
-  bool get temInfo => recursos.any((r) => r.status != Status.desconhecido);
+  int confirmadosPara(Set<Perfil> p) =>
+      relevantes(p).where((r) => r.status == Status.sim).length;
 
-  /// Gera a mensagem pronta perguntando só o que ainda não se sabe.
-  String get mensagemPronta {
+  int semInfoPara(Set<Perfil> p) =>
+      relevantes(p).where((r) => r.status == Status.desconhecido).length;
+
+  bool temInfoPara(Set<Perfil> p) =>
+      relevantes(p).any((r) => r.status != Status.desconhecido);
+
+  /// Mensagem que pergunta só o que ainda não se sabe, para o perfil escolhido.
+  String mensagem(Set<Perfil> p) {
+    final rel = relevantes(p);
     final pendentes =
-        recursos.where((r) => r.status == Status.desconhecido).toList();
-    final lista = pendentes.isEmpty ? recursos : pendentes;
+        rel.where((r) => r.status == Status.desconhecido).toList();
+    final lista = pendentes.isEmpty ? rel : pendentes;
     final itens = lista
         .asMap()
         .entries
@@ -102,4 +153,7 @@ class Local {
         'sobre a acessibilidade do local:\n\n$itens\n\n'
         'Vocês poderiam me informar? Muito obrigado(a)!';
   }
+
+  /// Usa o perfil que a pessoa escolheu no app.
+  String get mensagemPronta => mensagem(PerfilService.selecionados.value);
 }
