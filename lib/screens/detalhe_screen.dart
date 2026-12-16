@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/avaliacoes_repository.dart';
 import '../data/lugares_service.dart';
 import '../models/avaliacao.dart';
+import '../models/consolidacao.dart';
 import '../models/local.dart';
 import '../models/perfil.dart';
 import '../widgets/seletor_perfil.dart';
@@ -21,14 +22,34 @@ class _DetalheScreenState extends State<DetalheScreen> {
   final _repo = AvaliacoesRepository();
   final _lugares = LugaresService();
   late Future<List<Avaliacao>> _avaliacoes;
+  List<Avaliacao> _lista = [];
 
   Local get local => widget.local;
 
   @override
   void initState() {
     super.initState();
-    _avaliacoes = _repo.doLocal(local.id);
+    _carregar();
   }
+
+  void _carregar() {
+    final futuro = _repo.doLocal(local.id);
+    _avaliacoes = futuro;
+    futuro.then((l) {
+      if (mounted) setState(() => _lista = l);
+    }).catchError((_) {});
+  }
+
+  /// Itens da checklist, já juntando o Google com as avaliações.
+  List<ItemConsolidado> get _itens => consolidar(local.recursos, _lista);
+
+  /// Cópia do local com os status já consolidados (usada na mensagem pronta).
+  Local get _localConsolidado => local.comRecursos(
+        _itens
+            .map((i) =>
+                Recurso(i.recurso.nome, i.status, perfis: i.recurso.perfis))
+            .toList(),
+      );
 
   Future<void> _avaliar() async {
     final salvou = await Navigator.push<bool>(
@@ -36,7 +57,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
       MaterialPageRoute(builder: (_) => AvaliarScreen(local: local)),
     );
     if (salvou == true && mounted) {
-      setState(() => _avaliacoes = _repo.doLocal(local.id));
+      setState(_carregar);
     }
   }
 
@@ -95,10 +116,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
   }
 
   Widget _checklist(BuildContext context, Set<Perfil> perfis) {
-    final relevantes = local.relevantes(perfis);
-    final outros = local.outros(perfis);
-    final temPendente =
-        relevantes.any((r) => r.status == Status.desconhecido);
+    final itens = _itens;
+    final relevantes = itens.where((i) => i.recurso.serveA(perfis)).toList();
+    final outros = itens.where((i) => !i.recurso.serveA(perfis)).toList();
+    final temPendente = relevantes.any((i) => i.status == Status.desconhecido);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,10 +140,18 @@ class _DetalheScreenState extends State<DetalheScreen> {
         ),
         if (perfis.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 4),
             child: Text(perfis.map((p) => p.nome).join(', ')),
           ),
-        ...relevantes.map(_linhaRecurso),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Sim ou Não vêm do Google ou de $minimoConfirmacao ou mais '
+            'avaliações que concordam.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        ...relevantes.map(_linhaItem),
         if (temPendente)
           const Padding(
             padding: EdgeInsets.only(top: 12),
@@ -135,7 +164,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Text('Outros itens de acessibilidade (${outros.length})'),
-            children: outros.map(_linhaRecurso).toList(),
+            children: outros.map(_linhaItem).toList(),
           ),
       ],
     );
@@ -182,31 +211,43 @@ class _DetalheScreenState extends State<DetalheScreen> {
     );
   }
 
-  Widget _linhaRecurso(Recurso r) {
-    late final IconData icone;
-    late final Color cor;
-    late final String texto;
-    switch (r.status) {
-      case Status.sim:
-        icone = Icons.check_circle;
-        cor = Colors.green.shade700;
-        texto = 'Sim';
-      case Status.nao:
-        icone = Icons.cancel;
-        cor = Colors.red.shade700;
-        texto = 'Não';
-      case Status.desconhecido:
-        icone = Icons.help;
-        cor = Colors.orange.shade800;
-        texto = 'Sem informação';
+  Widget _linhaItem(ItemConsolidado i) {
+    final IconData icone;
+    final Color cor;
+    final String texto;
+
+    if (i.divergente && i.status == Status.desconhecido) {
+      icone = Icons.warning_amber;
+      cor = Colors.deepOrange.shade700;
+      texto = 'Divergente';
+    } else if (i.status == Status.sim) {
+      icone = Icons.check_circle;
+      cor = Colors.green.shade700;
+      texto = 'Sim';
+    } else if (i.status == Status.nao) {
+      icone = Icons.cancel;
+      cor = Colors.red.shade700;
+      texto = 'Não';
+    } else {
+      icone = Icons.help;
+      cor = Colors.orange.shade800;
+      texto = 'Sem informação';
     }
+
+    final partes = <String>[
+      if (i.origem.isNotEmpty) 'Fonte: ${i.origem}',
+      if (i.nota != null) i.nota!,
+    ];
+
     return Semantics(
-      label: '${r.nome}: $texto',
+      label: '${i.recurso.nome}: $texto'
+          '${partes.isEmpty ? '' : '. ${partes.join('. ')}'}',
       excludeSemantics: true,
       child: ListTile(
         contentPadding: EdgeInsets.zero,
         leading: Icon(icone, color: cor),
-        title: Text(r.nome),
+        title: Text(i.recurso.nome),
+        subtitle: partes.isEmpty ? null : Text(partes.join(' · ')),
         trailing: Text(texto,
             style: TextStyle(color: cor, fontWeight: FontWeight.bold)),
       ),
@@ -216,7 +257,8 @@ class _DetalheScreenState extends State<DetalheScreen> {
   void _abrirMensagem(BuildContext context) {
     // O telefone só é pedido ao Google agora, quando a pessoa toca no botão.
     final futuro = _lugares.buscarContato(local.id);
-    final mensagem = local.mensagemPronta;
+    // A mensagem já considera o que a comunidade confirmou.
+    final mensagem = _localConsolidado.mensagemPronta;
 
     showModalBottomSheet(
       context: context,

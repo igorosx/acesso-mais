@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/avaliacao.dart';
 import '../models/local.dart';
+import 'dispositivo.dart';
 
 class AvaliacoesRepository {
   final _db = Supabase.instance.client;
@@ -10,8 +11,11 @@ class AvaliacoesRepository {
         .from('avaliacoes')
         .select()
         .eq('local_id', localId)
-        .order('criado_em', ascending: false);
-
+        .order('criado_em', ascending: false)
+        .limit(300);
+print('ID DO LOCAL CONSULTADO: $localId');
+print('QUANTIDADE DE AVALIACOES: ${linhas.length}');
+print('DADOS RECEBIDOS: $linhas');
     return linhas.map<Avaliacao>((l) {
       final respostas = ((l['respostas'] as Map?) ?? {}).map<String, Status>(
         (k, v) => MapEntry(k as String, Status.values.byName(v as String)),
@@ -28,12 +32,14 @@ class AvaliacoesRepository {
   }
 
   Future<void> adicionar(Avaliacao a) async {
+    final dispositivo = await Dispositivo.id();
     await _db.rpc('enviar_avaliacao', params: {
       'p_local_id': a.localId,
       'p_nome': a.nome,
       'p_comentario': a.comentario,
       'p_respostas': a.respostas.map((k, v) => MapEntry(k, v.name)),
       'p_contato': a.contato,
+      'p_dispositivo': dispositivo,
     });
   }
 }

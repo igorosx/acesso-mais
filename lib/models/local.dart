@@ -156,4 +156,12 @@ class Local {
 
   /// Usa o perfil que a pessoa escolheu no app.
   String get mensagemPronta => mensagem(PerfilService.selecionados.value);
-}
+  /// Cópia deste local com outra lista de itens (usada na checklist da comunidade).
+  Local comRecursos(List<Recurso> novos) => Local(
+        id: id,
+        nome: nome,
+        categoria: categoria,
+        bairro: bairro,
+        telefone: telefone,
+        recursos: novos,
+      );}
