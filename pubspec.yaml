@@ -40,6 +40,7 @@ dependencies:
   supabase_flutter: ^2.18.5
   flutter_localizations:
     sdk: flutter
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:

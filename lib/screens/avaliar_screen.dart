@@ -3,6 +3,7 @@ import '../data/avaliacoes_repository.dart';
 import '../models/avaliacao.dart';
 import '../models/local.dart';
 import '../models/perfil.dart';
+import '../widgets/botao_voz.dart';
 class AvaliarScreen extends StatefulWidget {
   final Local local;
   const AvaliarScreen({super.key, required this.local});
@@ -116,13 +117,17 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
                     ],
                   ),
                 )),
-            TextField(
+                        TextField(
               controller: _comentario,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Comentário (opcional)',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                suffixIcon: BotaoVoz(
+                  controller: _comentario,
+                  acrescentar: true,
+                ),
               ),
             ),
             const SizedBox(height: 16),

@@ -4,7 +4,7 @@ import '../models/local.dart';
 import '../models/perfil.dart';
 import '../widgets/seletor_perfil.dart';
 import 'detalhe_screen.dart';
-
+import '../widgets/botao_voz.dart';
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -133,10 +133,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     labelText: 'Buscar lugar',
                     hintText: 'Ex.: parque, restaurante na Savassi',
                     border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.search),
-                      tooltip: 'Buscar',
-                      onPressed: _buscar,
+                                        suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        BotaoVoz(
+                          controller: _controller,
+                          aoTerminar: _buscar,
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.search),
+                          tooltip: 'Buscar',
+                          onPressed: _buscar,
+                        ),
+                      ],
                     ),
                   ),
                 ),
