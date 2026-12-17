@@ -106,7 +106,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
                   return const Text(
                       'Ainda não há avaliações. Seja a primeira pessoa a avaliar!');
                 }
-                return Column(children: lista.map(_cartaoAvaliacao).toList());
+                                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: lista.map(_cartaoAvaliacao).toList(),
+                );
               },
             ),
           ],
