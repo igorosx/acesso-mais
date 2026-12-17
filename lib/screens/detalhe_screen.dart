@@ -44,12 +44,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
   List<ItemConsolidado> get _itens => consolidar(local.recursos, _lista);
 
   /// Cópia do local com os status já consolidados (usada na mensagem pronta).
-  Local get _localConsolidado => local.comRecursos(
-        _itens
-            .map((i) =>
-                Recurso(i.recurso.nome, i.status, perfis: i.recurso.perfis))
-            .toList(),
-      );
+  Local get _localConsolidado => localConsolidado(local, _lista);
 
   /// Data da avaliação mais recente que respondeu Sim ou Não a este item.
   DateTime? _ultimaData(String nomeItem) {

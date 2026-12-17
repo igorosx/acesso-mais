@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+
+import '../data/avaliacoes_repository.dart';
 import '../data/lugares_service.dart';
+import '../models/avaliacao.dart';
+import '../models/consolidacao.dart';
 import '../models/local.dart';
 import '../models/perfil.dart';
 import '../widgets/seletor_perfil.dart';
 import 'detalhe_screen.dart';
 import '../widgets/botao_voz.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -14,15 +19,23 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _servico = LugaresService();
+  final _avaliacoes = AvaliacoesRepository();
   final _controller = TextEditingController();
 
-  List<Local> _resultados = [];
+  List<Local> _resultados = []; // dados do Google, sem mexer
+  Map<String, List<Avaliacao>> _comunidade = {}; // avaliações por local
   String _categoria = 'Todos';
   bool _carregando = false;
   bool _buscou = false;
   String? _erro;
 
-  static const _categorias = ['Todos', 'Parque', 'Restaurante', 'Hotel', 'Outro'];
+  static const _categorias = [
+    'Todos',
+    'Parque',
+    'Restaurante',
+    'Hotel',
+    'Outro',
+  ];
 
   @override
   void dispose() {
@@ -47,12 +60,15 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _resultados = lista;
+        _comunidade = {};
         _carregando = false;
       });
+      await _carregarComunidade(lista);
     } on LimiteAtingidoException {
       if (!mounted) return;
       setState(() {
-        _erro = 'As buscas de novos lugares atingiram o limite de hoje. '
+        _erro =
+            'As buscas de novos lugares atingiram o limite de hoje. '
             'Tente de novo amanhã.';
         _carregando = false;
       });
@@ -60,10 +76,26 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('Erro na busca: $e');
       if (!mounted) return;
       setState(() {
-        _erro = 'Não foi possível buscar agora. '
+        _erro =
+            'Não foi possível buscar agora. '
             'Verifique a internet e tente de novo.';
         _carregando = false;
       });
+    }
+  }
+
+  /// Busca as avaliações da comunidade dos locais da lista, para que os
+  /// cartões mostrem o mesmo resultado da tela do local.
+  /// Se falhar, os cartões continuam só com os dados do Google.
+  Future<void> _carregarComunidade(List<Local> lista) async {
+    try {
+      final porLocal = await _avaliacoes.doLocais(
+        lista.map((l) => l.id).toList(),
+      );
+      if (!mounted || !identical(_resultados, lista)) return;
+      setState(() => _comunidade = porLocal);
+    } catch (e) {
+      debugPrint('Erro ao carregar avaliações da lista: $e');
     }
   }
 
@@ -97,7 +129,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: visiveis.length,
-      itemBuilder: (_, i) => _LocalCard(local: visiveis[i], perfis: perfis),
+      itemBuilder: (_, i) {
+        final original = visiveis[i];
+        return _LocalCard(
+          local: original,
+          consolidado: localConsolidado(
+            original,
+            _comunidade[original.id] ?? const [],
+          ),
+          perfis: perfis,
+          aoVoltar: () => _carregarComunidade(_resultados),
+        );
+      },
     );
   }
 
@@ -133,13 +176,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     labelText: 'Buscar lugar',
                     hintText: 'Ex.: parque, restaurante na Savassi',
                     border: const OutlineInputBorder(),
-                                        suffixIcon: Row(
+                    suffixIcon: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        BotaoVoz(
-                          controller: _controller,
-                          aoTerminar: _buscar,
-                        ),
+                        BotaoVoz(controller: _controller, aoTerminar: _buscar),
                         IconButton(
                           icon: const Icon(Icons.search),
                           tooltip: 'Buscar',
@@ -170,8 +210,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-                            SizedBox(
-                height: 48 *
+              SizedBox(
+                height:
+                    48 *
                     MediaQuery.textScalerOf(context)
                         .scale(1)
                         .clamp(1.0, 2.5)
@@ -180,23 +221,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: _categorias
-                      .map((c) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(c),
-                              selected: _categoria == c,
-                              onSelected: (_) =>
-                                  setState(() => _categoria = c),
-                            ),
-                          ))
+                      .map(
+                        (c) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(c),
+                            selected: _categoria == c,
+                            onSelected: (_) => setState(() => _categoria = c),
+                          ),
+                        ),
+                      )
                       .toList(),
                 ),
               ),
               Expanded(
-                child: SafeArea(
-                  top: false,
-                  child: _corpo(visiveis, perfis),
-                ),
+                child: SafeArea(top: false, child: _corpo(visiveis, perfis)),
               ),
             ],
           ),
@@ -207,31 +246,46 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _LocalCard extends StatelessWidget {
+  /// Local com os dados do Google (é o que a tela de detalhe recebe).
   final Local local;
+
+  /// O mesmo local já somando a comunidade (usado no resumo do cartão).
+  final Local consolidado;
   final Set<Perfil> perfis;
-  const _LocalCard({required this.local, required this.perfis});
+
+  /// Chamado ao voltar da tela do local (a pessoa pode ter avaliado).
+  final VoidCallback aoVoltar;
+
+  const _LocalCard({
+    required this.local,
+    required this.consolidado,
+    required this.perfis,
+    required this.aoVoltar,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final temInfo = local.temInfoPara(perfis);
-    final total = local.relevantes(perfis).length;
-    final confirmados = local.confirmadosPara(perfis);
-    final semInfo = local.semInfoPara(perfis);
+    final temInfo = consolidado.temInfoPara(perfis);
+    final total = consolidado.relevantes(perfis).length;
+    final confirmados = consolidado.confirmadosPara(perfis);
+    final semInfo = consolidado.semInfoPara(perfis);
 
     final resumo = !temInfo
         ? (perfis.isEmpty
-            ? 'Sem informação de acessibilidade'
-            : 'Sem informação para o seu perfil')
+              ? 'Sem informação de acessibilidade'
+              : 'Sem informação para o seu perfil')
         : '$confirmados de $total itens confirmados'
-            '${perfis.isEmpty ? '' : ' para o seu perfil'}'
-            ' · $semInfo sem informação';
+              '${perfis.isEmpty ? '' : ' para o seu perfil'}'
+              ' · $semInfo sem informação';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
-        title: Text(local.nome,
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(
+          local.nome,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Column(
@@ -258,10 +312,13 @@ class _LocalCard extends StatelessWidget {
           ),
         ),
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => DetalheScreen(local: local)),
-        ),
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => DetalheScreen(local: local)),
+          );
+          aoVoltar();
+        },
       ),
     );
   }

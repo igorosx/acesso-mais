@@ -24,8 +24,9 @@ class ItemConsolidado {
 }
 
 List<ItemConsolidado> consolidar(
-        List<Recurso> recursos, List<Avaliacao> avaliacoes) =>
-    recursos.map((r) => consolidarItem(r, avaliacoes)).toList();
+  List<Recurso> recursos,
+  List<Avaliacao> avaliacoes,
+) => recursos.map((r) => consolidarItem(r, avaliacoes)).toList();
 
 String _avaliacoesTexto(int n) => n == 1 ? '1 avaliação' : '$n avaliações';
 
@@ -73,7 +74,10 @@ ItemConsolidado consolidarItem(Recurso r, List<Avaliacao> avaliacoes) {
   // O Google não tem dado.
   if (consenso != null) {
     return ItemConsolidado(
-        r, consenso, 'Comunidade (${_avaliacoesTexto(total)})');
+      r,
+      consenso,
+      'Comunidade (${_avaliacoesTexto(total)})',
+    );
   }
   if (sim > 0 && nao > 0) {
     return ItemConsolidado(
@@ -91,9 +95,21 @@ ItemConsolidado consolidarItem(Recurso r, List<Avaliacao> avaliacoes) {
       r,
       Status.desconhecido,
       '',
-      nota: '${_avaliacoesTexto(total)} $verbo $lado; '
+      nota:
+          '${_avaliacoesTexto(total)} $verbo $lado; '
           'faltam ${minimoConfirmacao - total} para confirmar',
     );
   }
   return ItemConsolidado(r, Status.desconhecido, '');
 }
+
+/// Cópia do local com cada item já trocado pelo resultado consolidado
+/// (Google + comunidade). É o que a lista de resultados e a mensagem pronta usam.
+Local localConsolidado(Local local, List<Avaliacao> avaliacoes) =>
+    local.comRecursos(
+      consolidar(local.recursos, avaliacoes)
+          .map(
+            (i) => Recurso(i.recurso.nome, i.status, perfis: i.recurso.perfis),
+          )
+          .toList(),
+    );
