@@ -1,4 +1,4 @@
-package com.example.acesso_mais
+package com.igorosx.eacessivel
 
 import io.flutter.embedding.android.FlutterActivity
 

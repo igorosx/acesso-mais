@@ -16,7 +16,7 @@ if (temChaveFinal) {
 }
 
 android {
-    namespace = "com.example.acesso_mais"
+    namespace = "com.igorosx.eacessivel"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -26,8 +26,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.acesso_mais"
+        applicationId = "com.igorosx.eacessivel"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
