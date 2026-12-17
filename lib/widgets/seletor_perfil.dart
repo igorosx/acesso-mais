@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/perfil.dart';
 
 void mostrarSeletorPerfil(BuildContext context) {
@@ -23,8 +24,10 @@ class _SeletorPerfil extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Tamanho do texto',
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Tamanho do texto',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 8),
               ValueListenableBuilder<double>(
                 valueListenable: ConfigTexto.fator,
@@ -47,8 +50,7 @@ class _SeletorPerfil extends StatelessWidget {
                 },
               ),
               const Divider(height: 32),
-              Text('Meu perfil',
-                  style: Theme.of(context).textTheme.titleLarge),
+              Text('Meu perfil', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
               const Text(
                 'Escolha o que importa para você e o app mostra esses '

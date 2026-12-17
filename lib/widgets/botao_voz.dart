@@ -36,9 +36,7 @@ class _BotaoVozState extends State<BotaoVoz> {
 
   void _aviso(String texto) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(texto)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
   void _terminou() {
@@ -67,8 +65,10 @@ class _BotaoVozState extends State<BotaoVoz> {
     }
 
     if (!_pronto) {
-      _aviso('Não foi possível usar o microfone. '
-          'Confira a permissão do app nas configurações do celular.');
+      _aviso(
+        'Não foi possível usar o microfone. '
+        'Confira a permissão do app nas configurações do celular.',
+      );
       return;
     }
 

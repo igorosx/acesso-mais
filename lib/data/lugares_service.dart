@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/local.dart';
 
 class LimiteAtingidoException implements Exception {}

@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum Perfil {
-  mobilidade('Mobilidade',
-      'Cadeira de rodas, muletas ou mobilidade reduzida', Icons.accessible),
+  mobilidade(
+    'Mobilidade',
+    'Cadeira de rodas, muletas ou mobilidade reduzida',
+    Icons.accessible,
+  ),
   visual('Visual', 'Cegueira ou baixa visão', Icons.visibility_off),
   auditiva('Auditiva', 'Surdez ou baixa audição', Icons.hearing_disabled),
   intelectual('Intelectual', 'Deficiência intelectual', Icons.psychology),
-  autismo('Autismo e sensorial',
-      'Autismo ou sensibilidade a ruído e luz', Icons.spa);
+  autismo(
+    'Autismo e sensorial',
+    'Autismo ou sensibilidade a ruído e luz',
+    Icons.spa,
+  );
 
   final String nome;
   final String descricao;
@@ -54,6 +60,7 @@ class PerfilService {
     } catch (_) {}
   }
 }
+
 /// Tamanho do texto escolhido dentro do app (soma-se ao tamanho do Android).
 class ConfigTexto {
   static const _chave = 'texto_fator_v1';

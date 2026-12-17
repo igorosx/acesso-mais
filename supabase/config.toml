@@ -1,0 +1,8 @@
+project_id = "acesso-mais"
+
+# As duas funções são chamadas pelo app sem login, por isso não exigem JWT.
+[functions.buscar-lugares]
+verify_jwt = false
+
+[functions.detalhes-lugar]
+verify_jwt = false

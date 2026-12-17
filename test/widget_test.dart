@@ -4,7 +4,7 @@ import 'package:acesso_mais/models/avaliacao.dart';
 import 'package:acesso_mais/models/consolidacao.dart';
 import 'package:acesso_mais/models/local.dart';
 
-const _rampa = 'Entrada sem degraus ou com rampa';
+const _rampa = 'entrada';
 
 Avaliacao _voto(Status s) => Avaliacao(
   localId: 'x',
@@ -25,21 +25,23 @@ Local _local(Status google) => Local(
   nome: 'Lugar',
   categoria: 'Outro',
   bairro: '',
-  telefone: '',
-  recursos: [Recurso(_rampa, google)],
+  recursos: [Recurso(_rampa, 'Rampa', google)],
 );
 
 void main() {
   group('consolidarItem', () {
     test('sem dados fica sem informação', () {
-      final i = consolidarItem(const Recurso(_rampa, Status.desconhecido), []);
+      final i = consolidarItem(
+        const Recurso(_rampa, 'Rampa', Status.desconhecido),
+        [],
+      );
       expect(i.status, Status.desconhecido);
       expect(i.nota, isNull);
     });
 
     test('3 votos iguais confirmam quando o Google não sabe', () {
       final i = consolidarItem(
-        const Recurso(_rampa, Status.desconhecido),
+        const Recurso(_rampa, 'Rampa', Status.desconhecido),
         _votos(3, 0),
       );
       expect(i.status, Status.sim);
@@ -48,7 +50,7 @@ void main() {
 
     test('2 votos ainda não confirmam', () {
       final i = consolidarItem(
-        const Recurso(_rampa, Status.desconhecido),
+        const Recurso(_rampa, 'Rampa', Status.desconhecido),
         _votos(2, 0),
       );
       expect(i.status, Status.desconhecido);
@@ -57,7 +59,7 @@ void main() {
 
     test('menos de 75% de acordo fica divergente', () {
       final i = consolidarItem(
-        const Recurso(_rampa, Status.desconhecido),
+        const Recurso(_rampa, 'Rampa', Status.desconhecido),
         _votos(3, 2),
       );
       expect(i.status, Status.desconhecido);
@@ -65,7 +67,10 @@ void main() {
     });
 
     test('Google vale, mas mostra quando a comunidade discorda', () {
-      final i = consolidarItem(const Recurso(_rampa, Status.sim), _votos(0, 3));
+      final i = consolidarItem(
+        const Recurso(_rampa, 'Rampa', Status.sim),
+        _votos(0, 3),
+      );
       expect(i.status, Status.sim);
       expect(i.divergente, isTrue);
       expect(i.nota, contains('discorda'));
@@ -82,6 +87,37 @@ void main() {
       expect(resumo.temInfoPara({}), isTrue);
       // O local original não muda.
       expect(original.recursos.single.status, Status.desconhecido);
+    });
+  });
+
+  group('códigos dos itens', () {
+    test('avaliação antiga (salva pelo nome) é lida pelo código', () {
+      final a = Avaliacao.fromJson({
+        'localId': 'x',
+        'respostas': {'Entrada sem degraus ou com rampa': 'sim'},
+        'data': '2026-01-01T00:00:00',
+      });
+      expect(a.respostas, {'entrada': Status.sim});
+    });
+
+    test('nome e código de cada item são únicos', () {
+      final ids = itensAcessibilidade.map((i) => i.id).toSet();
+      final nomes = itensAcessibilidade.map((i) => i.nome).toSet();
+      expect(ids.length, itensAcessibilidade.length);
+      expect(nomes.length, itensAcessibilidade.length);
+    });
+
+    test('Local.fromGoogle usa os dados do Google pelo código', () {
+      final l = Local.fromGoogle({
+        'id': 'abc',
+        'nome': 'Lugar',
+        'acessibilidade': {'wheelchairAccessibleRestroom': false},
+      });
+      expect(
+        l.recursos.firstWhere((r) => r.id == 'banheiro').status,
+        Status.nao,
+      );
+      expect(l.recursos.length, itensAcessibilidade.length);
     });
   });
 }

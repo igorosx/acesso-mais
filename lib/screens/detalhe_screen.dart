@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../data/avaliacoes_repository.dart';
 import '../data/lugares_service.dart';
 import '../models/avaliacao.dart';
@@ -35,9 +36,11 @@ class _DetalheScreenState extends State<DetalheScreen> {
   void _carregar() {
     final futuro = _repo.doLocal(local.id);
     _avaliacoes = futuro;
-    futuro.then((l) {
-      if (mounted) setState(() => _lista = l);
-    }).catchError((_) {});
+    futuro
+        .then((l) {
+          if (mounted) setState(() => _lista = l);
+        })
+        .catchError((_) {});
   }
 
   /// Itens da checklist, já juntando o Google com as avaliações.
@@ -47,10 +50,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
   Local get _localConsolidado => localConsolidado(local, _lista);
 
   /// Data da avaliação mais recente que respondeu Sim ou Não a este item.
-  DateTime? _ultimaData(String nomeItem) {
+  DateTime? _ultimaData(String idItem) {
     DateTime? maisRecente;
     for (final a in _lista) {
-      final resposta = a.respostas[nomeItem];
+      final resposta = a.respostas[idItem];
       if (resposta == Status.sim || resposta == Status.nao) {
         if (maisRecente == null || a.data.isAfter(maisRecente)) {
           maisRecente = a.data;
@@ -84,8 +87,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text('Por que você quer denunciar?',
-                  style: Theme.of(sheetContext).textTheme.titleLarge),
+              child: Text(
+                'Por que você quer denunciar?',
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.report_outlined),
@@ -120,7 +125,8 @@ class _DetalheScreenState extends State<DetalheScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Não foi possível enviar a denúncia agora.')),
+          content: Text('Não foi possível enviar a denúncia agora.'),
+        ),
       );
     }
   }
@@ -133,8 +139,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('${local.categoria} · ${local.bairro}',
-                style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              '${local.categoria} · ${local.bairro}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 16),
             ValueListenableBuilder<Set<Perfil>>(
               valueListenable: PerfilService.selecionados,
@@ -163,12 +171,14 @@ class _DetalheScreenState extends State<DetalheScreen> {
                 }
                 if (snap.hasError) {
                   return const Text(
-                      'Não foi possível carregar as avaliações. Verifique a internet.');
+                    'Não foi possível carregar as avaliações. Verifique a internet.',
+                  );
                 }
                 final lista = snap.data ?? [];
                 if (lista.isEmpty) {
                   return const Text(
-                      'Ainda não há avaliações. Seja a primeira pessoa a avaliar!');
+                    'Ainda não há avaliações. Seja a primeira pessoa a avaliar!',
+                  );
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -201,7 +211,9 @@ class _DetalheScreenState extends State<DetalheScreen> {
             ),
             TextButton(
               onPressed: () => mostrarSeletorPerfil(context),
-              child: Text(perfis.isEmpty ? 'Escolher perfil' : 'Alterar perfil'),
+              child: Text(
+                perfis.isEmpty ? 'Escolher perfil' : 'Alterar perfil',
+              ),
             ),
           ],
         ),
@@ -252,11 +264,11 @@ class _DetalheScreenState extends State<DetalheScreen> {
   Widget _cartaoAvaliacao(Avaliacao a) {
     final sim = a.respostas.entries
         .where((e) => e.value == Status.sim)
-        .map((e) => e.key)
+        .map((e) => nomeDoItem(e.key))
         .toList();
     final nao = a.respostas.entries
         .where((e) => e.value == Status.nao)
-        .map((e) => e.key)
+        .map((e) => nomeDoItem(e.key))
         .toList();
 
     return Card(
@@ -266,8 +278,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${a.autor} · ${_formatarData(a.data)}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              '${a.autor} · ${_formatarData(a.data)}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             if (sim.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text('Tem: ${sim.join(', ')}'),
@@ -323,7 +337,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
       texto = 'Sem informação';
     }
 
-    final ultima = _ultimaData(i.recurso.nome);
+    final ultima = _ultimaData(i.recurso.id);
 
     final partes = <String>[
       if (i.origem.isNotEmpty) 'Fonte: ${i.origem}',
@@ -332,7 +346,8 @@ class _DetalheScreenState extends State<DetalheScreen> {
     ];
 
     return Semantics(
-      label: '${i.recurso.nome}: $texto'
+      label:
+          '${i.recurso.nome}: $texto'
           '${partes.isEmpty ? '' : '. ${partes.join('. ')}'}',
       excludeSemantics: true,
       child: ListTile(
@@ -340,8 +355,10 @@ class _DetalheScreenState extends State<DetalheScreen> {
         leading: Icon(icone, color: cor),
         title: Text(i.recurso.nome),
         subtitle: partes.isEmpty ? null : Text(partes.join(' · ')),
-        trailing: Text(texto,
-            style: TextStyle(color: cor, fontWeight: FontWeight.bold)),
+        trailing: Text(
+          texto,
+          style: TextStyle(color: cor, fontWeight: FontWeight.bold),
+        ),
       ),
     );
   }
@@ -359,14 +376,20 @@ class _DetalheScreenState extends State<DetalheScreen> {
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-              16, 16, 16, 16 + MediaQuery.of(sheetContext).viewInsets.bottom),
+            16,
+            16,
+            16,
+            16 + MediaQuery.of(sheetContext).viewInsets.bottom,
+          ),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Mensagem pronta',
-                    style: Theme.of(sheetContext).textTheme.titleLarge),
+                Text(
+                  'Mensagem pronta',
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
                 const SizedBox(height: 12),
                 SelectableText(mensagem),
                 const SizedBox(height: 16),
@@ -403,8 +426,11 @@ class _DetalheScreenState extends State<DetalheScreen> {
     return 'Telefone: ${c.telefone ?? ''}';
   }
 
-  Widget _acoesContato(BuildContext sheetContext,
-      AsyncSnapshot<ContatoLugar> snap, String mensagem) {
+  Widget _acoesContato(
+    BuildContext sheetContext,
+    AsyncSnapshot<ContatoLugar> snap,
+    String mensagem,
+  ) {
     final carregando = snap.connectionState != ConnectionState.done;
     final c = snap.data;
 
@@ -429,10 +455,8 @@ class _DetalheScreenState extends State<DetalheScreen> {
       }
       botoes.add(
         OutlinedButton.icon(
-          onPressed: () => _abrir(
-            sheetContext,
-            Uri(scheme: 'tel', path: '+$digitos'),
-          ),
+          onPressed: () =>
+              _abrir(sheetContext, Uri(scheme: 'tel', path: '+$digitos')),
           icon: const Icon(Icons.phone),
           label: const Text('Ligar'),
         ),
@@ -444,9 +468,9 @@ class _DetalheScreenState extends State<DetalheScreen> {
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: mensagem));
           if (sheetContext.mounted) {
-            ScaffoldMessenger.of(sheetContext).showSnackBar(
-              const SnackBar(content: Text('Mensagem copiada.')),
-            );
+            ScaffoldMessenger.of(
+              sheetContext,
+            ).showSnackBar(const SnackBar(content: Text('Mensagem copiada.')));
           }
         },
         icon: const Icon(Icons.copy),

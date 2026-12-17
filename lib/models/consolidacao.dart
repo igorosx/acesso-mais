@@ -34,7 +34,7 @@ ItemConsolidado consolidarItem(Recurso r, List<Avaliacao> avaliacoes) {
   var sim = 0;
   var nao = 0;
   for (final a in avaliacoes) {
-    final s = a.respostas[r.nome];
+    final s = a.respostas[r.id];
     if (s == Status.sim) sim++;
     if (s == Status.nao) nao++;
   }
@@ -107,9 +107,8 @@ ItemConsolidado consolidarItem(Recurso r, List<Avaliacao> avaliacoes) {
 /// (Google + comunidade). É o que a lista de resultados e a mensagem pronta usam.
 Local localConsolidado(Local local, List<Avaliacao> avaliacoes) =>
     local.comRecursos(
-      consolidar(local.recursos, avaliacoes)
-          .map(
-            (i) => Recurso(i.recurso.nome, i.status, perfis: i.recurso.perfis),
-          )
-          .toList(),
+      consolidar(
+        local.recursos,
+        avaliacoes,
+      ).map((i) => i.recurso.comStatus(i.status)).toList(),
     );

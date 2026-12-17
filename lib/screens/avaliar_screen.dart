@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../data/avaliacoes_repository.dart';
 import '../models/avaliacao.dart';
 import '../models/local.dart';
 import '../models/perfil.dart';
 import '../widgets/botao_voz.dart';
+
 class AvaliarScreen extends StatefulWidget {
   final Local local;
   const AvaliarScreen({super.key, required this.local});
@@ -26,7 +28,7 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
   void initState() {
     super.initState();
     _respostas = {
-      for (final r in widget.local.recursos) r.nome: Status.desconhecido,
+      for (final r in widget.local.recursos) r.id: Status.desconhecido,
     };
   }
 
@@ -39,9 +41,7 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
   }
 
   void _aviso(String texto) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(texto)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
   }
 
   Future<void> _salvar() async {
@@ -55,7 +55,7 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
       return;
     }
 
-        setState(() => _salvando = true);
+    setState(() => _salvando = true);
     try {
       await AvaliacoesRepository().adicionar(
         Avaliacao(
@@ -85,39 +85,54 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
           padding: const EdgeInsets.all(16),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
-            Text(widget.local.nome,
-                style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              widget.local.nome,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 4),
-            const Text('Responda só o que você sabe. '
-                'Itens em "Não sei" são ignorados.'),
+            const Text(
+              'Responda só o que você sabe. '
+              'Itens em "Não sei" são ignorados.',
+            ),
             const SizedBox(height: 16),
-                        ...widget.local.recursos
+            ...widget.local.recursos
                 .where((r) => r.serveA(PerfilService.selecionados.value))
-                .map((r) => Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(r.nome,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      SegmentedButton<Status>(
-                        showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: Status.sim, label: Text('Sim')),
-                          ButtonSegment(value: Status.nao, label: Text('Não')),
-                          ButtonSegment(
+                .map(
+                  (r) => Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.nome,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        SegmentedButton<Status>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: Status.sim,
+                              label: Text('Sim'),
+                            ),
+                            ButtonSegment(
+                              value: Status.nao,
+                              label: Text('Não'),
+                            ),
+                            ButtonSegment(
                               value: Status.desconhecido,
-                              label: Text('Não sei')),
-                        ],
-                        selected: {_respostas[r.nome]!},
-                        onSelectionChanged: (s) =>
-                            setState(() => _respostas[r.nome] = s.first),
-                      ),
-                    ],
+                              label: Text('Não sei'),
+                            ),
+                          ],
+                          selected: {_respostas[r.id]!},
+                          onSelectionChanged: (s) =>
+                              setState(() => _respostas[r.id] = s.first),
+                        ),
+                      ],
+                    ),
                   ),
-                )),
-                        TextField(
+                ),
+            TextField(
               controller: _comentario,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
@@ -148,7 +163,8 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
                 labelText: _contatoObrigatorio
                     ? 'Telefone de contato (privado)'
                     : 'Telefone de contato (opcional, privado)',
-                                helperText: 'Não aparece para outras pessoas. Só a equipe do '
+                helperText:
+                    'Não aparece para outras pessoas. Só a equipe do '
                     'app vê, caso precise confirmar sua avaliação.',
                 helperMaxLines: 3,
                 border: const OutlineInputBorder(),

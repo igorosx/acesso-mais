@@ -48,7 +48,7 @@ class AvaliacoesRepository {
     ((l['respostas'] as Map?) ?? {}).forEach((k, v) {
       // Ignora valores desconhecidos em vez de quebrar a lista toda.
       final s = Status.values.where((e) => e.name == v);
-      if (s.isNotEmpty) respostas[k as String] = s.first;
+      if (s.isNotEmpty) respostas[idDoItem(k as String)] = s.first;
     });
     return Avaliacao(
       id: l['id']?.toString(),
