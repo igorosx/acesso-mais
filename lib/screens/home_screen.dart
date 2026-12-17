@@ -112,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Acesso+'),
+            title: const Text('É Acessível?'),
             actions: [
               IconButton(
                 icon: const Icon(Icons.accessibility_new),

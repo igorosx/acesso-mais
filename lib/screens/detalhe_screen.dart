@@ -51,6 +51,20 @@ class _DetalheScreenState extends State<DetalheScreen> {
             .toList(),
       );
 
+  /// Data da avaliação mais recente que respondeu Sim ou Não a este item.
+  DateTime? _ultimaData(String nomeItem) {
+    DateTime? maisRecente;
+    for (final a in _lista) {
+      final resposta = a.respostas[nomeItem];
+      if (resposta == Status.sim || resposta == Status.nao) {
+        if (maisRecente == null || a.data.isAfter(maisRecente)) {
+          maisRecente = a.data;
+        }
+      }
+    }
+    return maisRecente;
+  }
+
   Future<void> _avaliar() async {
     final salvou = await Navigator.push<bool>(
       context,
@@ -58,6 +72,61 @@ class _DetalheScreenState extends State<DetalheScreen> {
     );
     if (salvou == true && mounted) {
       setState(_carregar);
+    }
+  }
+
+  Future<void> _denunciar(Avaliacao a) async {
+    final id = a.id;
+    if (id == null) return;
+
+    final motivo = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text('Por que você quer denunciar?',
+                  style: Theme.of(sheetContext).textTheme.titleLarge),
+            ),
+            ListTile(
+              leading: const Icon(Icons.report_outlined),
+              title: const Text('Ofensiva ou desrespeitosa'),
+              onTap: () => Navigator.pop(sheetContext, 'ofensivo'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.campaign_outlined),
+              title: const Text('Spam ou propaganda'),
+              onTap: () => Navigator.pop(sheetContext, 'spam'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.error_outline),
+              title: const Text('Informação falsa'),
+              onTap: () => Navigator.pop(sheetContext, 'falso'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (motivo == null || !mounted) return;
+
+    try {
+      await _repo.denunciar(id, motivo);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Denúncia enviada. Obrigado!')),
+      );
+      setState(_carregar);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Não foi possível enviar a denúncia agora.')),
+      );
     }
   }
 
@@ -106,7 +175,7 @@ class _DetalheScreenState extends State<DetalheScreen> {
                   return const Text(
                       'Ainda não há avaliações. Seja a primeira pessoa a avaliar!');
                 }
-                                return Column(
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: lista.map(_cartaoAvaliacao).toList(),
                 );
@@ -147,10 +216,18 @@ class _DetalheScreenState extends State<DetalheScreen> {
             child: Text(perfis.map((p) => p.nome).join(', ')),
           ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Text(
             'Sim ou Não vêm do Google ou de $minimoConfirmacao ou mais '
             'avaliações que concordam.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            'Informação colaborativa, não é laudo técnico. '
+            'Confirme com o estabelecimento antes de ir.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
@@ -208,6 +285,20 @@ class _DetalheScreenState extends State<DetalheScreen> {
               const SizedBox(height: 8),
               Text(a.comentario),
             ],
+            if (a.id != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Semantics(
+                  label: 'Denunciar avaliação de ${a.autor}',
+                  button: true,
+                  excludeSemantics: true,
+                  child: TextButton.icon(
+                    onPressed: () => _denunciar(a),
+                    icon: const Icon(Icons.flag_outlined),
+                    label: const Text('Denunciar'),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -237,9 +328,12 @@ class _DetalheScreenState extends State<DetalheScreen> {
       texto = 'Sem informação';
     }
 
+    final ultima = _ultimaData(i.recurso.nome);
+
     final partes = <String>[
       if (i.origem.isNotEmpty) 'Fonte: ${i.origem}',
       if (i.nota != null) i.nota!,
+      if (ultima != null) 'Última avaliação: ${_formatarData(ultima)}',
     ];
 
     return Semantics(

@@ -9,7 +9,7 @@
         <data android:scheme="tel" />
     </intent>
 </queries> <application
-        android:label="Acesso+"
+        android:label="É Acessível?+"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -148,8 +148,8 @@ class _AvaliarScreenState extends State<AvaliarScreen> {
                 labelText: _contatoObrigatorio
                     ? 'Telefone de contato (privado)'
                     : 'Telefone de contato (opcional, privado)',
-                helperText: 'Não aparece para outras pessoas. Só a equipe do '
-                    'Acesso+ vê, caso precise confirmar sua avaliação.',
+                                helperText: 'Não aparece para outras pessoas. Só a equipe do '
+                    'app vê, caso precise confirmar sua avaliação.',
                 helperMaxLines: 3,
                 border: const OutlineInputBorder(),
               ),

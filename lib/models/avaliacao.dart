@@ -1,6 +1,7 @@
 import 'local.dart';
 
 class Avaliacao {
+  final String? id; // id da avaliação no banco (usado para denunciar)
   final String localId;
   final String? nome;
   final String comentario;
@@ -9,6 +10,7 @@ class Avaliacao {
   final DateTime data;
 
   const Avaliacao({
+    this.id,
     required this.localId,
     required this.nome,
     required this.comentario,

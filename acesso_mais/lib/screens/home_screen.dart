@@ -26,7 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Acesso+')),
+      appBar: AppBar(title: const Text('É Acessível?')),
       body: Column(
         children: [
           Padding(

@@ -11,16 +11,16 @@ class AvaliacoesRepository {
         .from('avaliacoes')
         .select()
         .eq('local_id', localId)
+        .eq('oculta', false)
         .order('criado_em', ascending: false)
         .limit(300);
-print('ID DO LOCAL CONSULTADO: $localId');
-print('QUANTIDADE DE AVALIACOES: ${linhas.length}');
-print('DADOS RECEBIDOS: $linhas');
+
     return linhas.map<Avaliacao>((l) {
       final respostas = ((l['respostas'] as Map?) ?? {}).map<String, Status>(
         (k, v) => MapEntry(k as String, Status.values.byName(v as String)),
       );
       return Avaliacao(
+        id: l['id']?.toString(),
         localId: l['local_id'] as String,
         nome: l['nome'] as String?,
         comentario: (l['comentario'] as String?) ?? '',
@@ -40,6 +40,16 @@ print('DADOS RECEBIDOS: $linhas');
       'p_respostas': a.respostas.map((k, v) => MapEntry(k, v.name)),
       'p_contato': a.contato,
       'p_dispositivo': dispositivo,
+    });
+  }
+
+  /// motivo: 'ofensivo', 'spam' ou 'falso'
+  Future<void> denunciar(String avaliacaoId, String motivo) async {
+    final dispositivo = await Dispositivo.id();
+    await _db.rpc('denunciar_avaliacao', params: {
+      'p_avaliacao': avaliacaoId,
+      'p_dispositivo': dispositivo,
+      'p_motivo': motivo,
     });
   }
 }
