@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'screens/home_screen.dart';
-import 'models/perfil.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'models/perfil.dart';
+import 'screens/home_screen.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -10,7 +11,10 @@ Future<void> main() async {
     url: 'https://kdwubsxxhlsmwbzoprxc.supabase.co',
     anonKey: 'sb_publishable_Qx5XsNyMkKUwykehAog8SQ_2bJexzM8',
   );
-  await PerfilService.carregar();  await ConfigTexto.carregar();
+
+  await PerfilService.carregar();
+  await ConfigTexto.carregar();
+
   runApp(const AcessoMaisApp());
 }
 
@@ -21,14 +25,15 @@ class AcessoMaisApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Acesso+',
-      debugShowCheckedModeBanner: false,      builder: (context, child) {
-              locale: const Locale('pt', 'BR'),
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) {
         return ValueListenableBuilder<double>(
           valueListenable: ConfigTexto.fator,
           builder: (context, fator, _) {
