@@ -18,6 +18,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   speech_to_text: ^7.5.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:

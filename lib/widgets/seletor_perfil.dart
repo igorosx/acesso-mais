@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/perfil.dart';
 
@@ -32,20 +32,22 @@ class _SeletorPerfil extends StatelessWidget {
               ValueListenableBuilder<double>(
                 valueListenable: ConfigTexto.fator,
                 builder: (context, fator, _) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: ConfigTexto.opcoes.entries
-                        .map(
-                          (e) => RadioListTile<double>(
-                            value: e.key,
-                            groupValue: fator,
-                            onChanged: (v) {
-                              if (v != null) ConfigTexto.definir(v);
-                            },
-                            title: Text(e.value),
-                          ),
-                        )
-                        .toList(),
+                  return RadioGroup<double>(
+                    groupValue: fator,
+                    onChanged: (v) {
+                      if (v != null) ConfigTexto.definir(v);
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: ConfigTexto.opcoes.entries
+                          .map(
+                            (e) => RadioListTile<double>(
+                              value: e.key,
+                              title: Text(e.value),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   );
                 },
               ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 /// Botão de microfone: a pessoa fala e o texto aparece no campo.
@@ -78,10 +78,12 @@ class _BotaoVozState extends State<BotaoVoz> {
     setState(() => _ouvindo = true);
 
     await _stt.listen(
-      localeId: 'pt_BR',
-      listenFor: const Duration(seconds: 60),
-      pauseFor: const Duration(seconds: 3),
-      listenOptions: SpeechListenOptions(partialResults: true),
+      listenOptions: SpeechListenOptions(
+        localeId: 'pt_BR',
+        listenFor: const Duration(seconds: 60),
+        pauseFor: const Duration(seconds: 3),
+        partialResults: true,
+      ),
       onResult: (r) {
         widget.controller.text = _base + r.recognizedWords;
         widget.controller.selection = TextSelection.collapsed(
