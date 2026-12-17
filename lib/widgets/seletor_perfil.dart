@@ -19,49 +19,79 @@ class _SeletorPerfil extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: SingleChildScrollView(
-          child: ValueListenableBuilder<Set<Perfil>>(
-            valueListenable: PerfilService.selecionados,
-            builder: (context, selecionados, _) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Meu perfil',
-                      style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Escolha o que importa para você e o app mostra esses '
-                    'itens primeiro. Você pode marcar mais de um. '
-                    'Essa escolha fica só no seu celular.',
-                  ),
-                  const SizedBox(height: 8),
-                  ...Perfil.values.map(
-                    (p) => CheckboxListTile(
-                      value: selecionados.contains(p),
-                      onChanged: (_) => PerfilService.alternar(p),
-                      secondary: Icon(p.icone),
-                      title: Text(p.nome),
-                      subtitle: Text(p.descricao),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tamanho do texto',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              ValueListenableBuilder<double>(
+                valueListenable: ConfigTexto.fator,
+                builder: (context, fator, _) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: ConfigTexto.opcoes.entries
+                        .map(
+                          (e) => RadioListTile<double>(
+                            value: e.key,
+                            groupValue: fator,
+                            onChanged: (v) {
+                              if (v != null) ConfigTexto.definir(v);
+                            },
+                            title: Text(e.value),
+                          ),
+                        )
+                        .toList(),
+                  );
+                },
+              ),
+              const Divider(height: 32),
+              Text('Meu perfil',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              const Text(
+                'Escolha o que importa para você e o app mostra esses '
+                'itens primeiro. Você pode marcar mais de um. '
+                'Essa escolha fica só no seu celular.',
+              ),
+              const SizedBox(height: 8),
+              ValueListenableBuilder<Set<Perfil>>(
+                valueListenable: PerfilService.selecionados,
+                builder: (context, selecionados, _) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextButton(
-                        onPressed:
-                            selecionados.isEmpty ? null : PerfilService.limpar,
-                        child: const Text('Limpar'),
+                      ...Perfil.values.map(
+                        (p) => CheckboxListTile(
+                          value: selecionados.contains(p),
+                          onChanged: (_) => PerfilService.alternar(p),
+                          secondary: Icon(p.icone),
+                          title: Text(p.nome),
+                          subtitle: Text(p.descricao),
+                        ),
                       ),
-                      const Spacer(),
-                      FilledButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Pronto'),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          TextButton(
+                            onPressed: selecionados.isEmpty
+                                ? null
+                                : PerfilService.limpar,
+                            child: const Text('Limpar perfil'),
+                          ),
+                          const Spacer(),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: const Text('Pronto'),
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
-              );
-            },
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),

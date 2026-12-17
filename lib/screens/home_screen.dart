@@ -130,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) => _buscar(),
                   decoration: InputDecoration(
+                    labelText: 'Buscar lugar',
                     hintText: 'Ex.: parque, restaurante na Savassi',
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
@@ -160,8 +161,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              SizedBox(
-                height: 48,
+                            SizedBox(
+                height: 48 *
+                    MediaQuery.textScalerOf(context)
+                        .scale(1)
+                        .clamp(1.0, 2.5)
+                        .toDouble(),
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),

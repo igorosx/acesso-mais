@@ -54,3 +54,31 @@ class PerfilService {
     } catch (_) {}
   }
 }
+/// Tamanho do texto escolhido dentro do app (soma-se ao tamanho do Android).
+class ConfigTexto {
+  static const _chave = 'texto_fator_v1';
+
+  static final opcoes = <double, String>{
+    1.0: 'Normal',
+    1.3: 'Grande',
+    1.7: 'Muito grande',
+  };
+
+  static final ValueNotifier<double> fator = ValueNotifier<double>(1.0);
+
+  static Future<void> carregar() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getDouble(_chave);
+      if (v != null && opcoes.containsKey(v)) fator.value = v;
+    } catch (_) {}
+  }
+
+  static Future<void> definir(double v) async {
+    fator.value = v;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(_chave, v);
+    } catch (_) {}
+  }
+}
